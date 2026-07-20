@@ -1,0 +1,88 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Freshers List</title>
+
+    <link rel="stylesheet" href="{% static 'css/fresher_list.css' %}">
+
+</head>
+
+<body>
+
+    <a href="{% url 'dashboard' %}" class="back-btn">
+        ← Back to Dashboard
+    </a>
+
+    <h2>Freshers List</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>Employee ID</th>
+
+                <th>Name</th>
+
+                <th>Email</th>
+
+                <th>Phone</th>
+
+                <th>Technology</th>
+
+                <th>Batch</th>
+
+                <th>Joining Date</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for fresher in freshers %}
+
+            <tr>
+
+                <td>{{ fresher.employee_id }}</td>
+
+                <td>{{ fresher.name }}</td>
+
+                <td>{{ fresher.email }}</td>
+
+                <td>{{ fresher.phone }}</td>
+
+                <td>{{ fresher.technology }}</td>
+
+                <td>{{ fresher.batch }}</td>
+
+                <td>{{ fresher.joining_date }}</td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+
+                <td colspan="7">No Freshers Found</td>
+
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</body>
+
+</html>

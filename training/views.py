@@ -67,7 +67,7 @@ from .serializers import (
 # MONGODB IMPORT
 
 from .mongodb import (
-    freshers_collection,
+    freshers_collection
 )
 
 
@@ -160,6 +160,8 @@ def dashboard(request):
         "dashboard.html",
         data,
     )
+
+
 
 
 # ==================================
@@ -349,60 +351,63 @@ def mongo_fresher_api(request):
 
     if request.method == "POST":
 
-        fresher_data = {
+        try:
 
-            "employee_id":
-                request.data.get("employee_id"),
+            # Get data from Postman
+            employee_id = request.data.get("employee_id")
+            name = request.data.get("name")
+            email = request.data.get("email")
+            phone = request.data.get("phone")
+            technology = request.data.get("technology")
+            batch = request.data.get("batch")
+            joining_date = request.data.get("joining_date")
 
-            "name":
-                request.data.get("name"),
+            # Save into SQLite
+            fresher = Fresher.objects.create(
+                employee_id=employee_id,
+                name=name,
+                email=email,
+                phone=phone,
+                technology=technology,
+                batch=batch,
+                joining_date=joining_date,
+            )
 
-            "email":
-                request.data.get("email"),
+            # Save into MongoDB
+            mongo_data = {
+                "employee_id": employee_id,
+                "name": name,
+                "email": email,
+                "phone": phone,
+                "technology": technology,
+                "batch": batch,
+                "joining_date": joining_date,
+            }
 
-            "phone":
-                request.data.get("phone"),
+            mongo_result = freshers_collection.insert_one(mongo_data)
 
-            "technology":
-                request.data.get("technology"),
+            response_data = mongo_data.copy()
 
-            "batch":
-                request.data.get("batch"),
+            response_data["_id"] = str(mongo_result.inserted_id)
 
-            "joining_date":
-                request.data.get("joining_date"),
+            return Response(
+                {
+                    "message": "Fresher inserted successfully",
+                    "sqlite_id": fresher.id,
+                    "mongodb_id": str(mongo_result.inserted_id),
+                    "data": response_data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
 
-        }
+        except Exception as e:
 
-
-        result = freshers_collection.insert_one(
-            fresher_data
+            return Response(
+                {
+                 "error": str(e)
+                },
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
-
-
-        fresher_data["_id"] = str(
-            result.inserted_id
-        )
-
-
-        return Response(
-
-            {
-                "message":
-                    "Fresher data stored successfully",
-
-                "mongodb_id":
-                    str(result.inserted_id),
-
-                "data":
-                    fresher_data
-
-            },
-
-            status=status.HTTP_201_CREATED
-
-        )
-
 
     elif request.method == "GET":
 
@@ -512,28 +517,32 @@ def mongo_fresher_api(request):
 
     elif request.method == "DELETE":
 
-        employee_id = request.data.get(
-            "employee_id"
-        )
+        employee_id = request.data.get("employee_id")
 
+        # Delete from SQLite
+        sqlite_deleted, _ = Fresher.objects.filter(
+            employee_id=employee_id
+        ).delete()
 
-        result = freshers_collection.delete_one(
-
+        # Delete from MongoDB
+        mongo_result = freshers_collection.delete_one(
             {
-                "employee_id":
-                    employee_id
+                "employee_id": employee_id
             }
-
         )
 
+        if sqlite_deleted == 0 and mongo_result.deleted_count == 0:
+
+            return Response(
+                {
+                    "message": "Employee ID not found"
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
 
         return Response(
-
             {
-                "message":
-                    "Fresher deleted successfully"
+                "message": "Fresher deleted successfully"
             },
-
             status=status.HTTP_200_OK
-
         )
